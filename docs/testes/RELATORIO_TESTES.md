@@ -4,7 +4,7 @@ Os testes automatizados rodam no IntelliJ (botão direito em `src/test/java` →
 
 | Tipo | Classe | Quantidade | O que cobre |
 |---|---|---|---|
-| Funcional (API REST) | `ApiFuncionalTest` | 22 | Endpoints, códigos HTTP, segurança JWT, CRUD, regras de negócio |
+| Funcional (API REST) | `ApiFuncionalTest` | 25 | Endpoints, códigos HTTP, segurança JWT, CRUD, regras de negócio |
 | Unidade (motor de risco) | `MotorRiscoTest` | 11 | Cada fator do cálculo, saturação, faixas |
 | Unidade (IA) | `ClassificadorRelatosTest` | 8 | Leitura da resposta da IA, plano B por regras, prompt injection |
 | Persistência | `PersistenciaTest` | 5 | CRUD no banco, integridade e consistência |
@@ -41,6 +41,9 @@ Os testes automatizados rodam no IntelliJ (botão direito em `src/test/java` →
 | F20 | Alterar denúncia de outra pessoa | `PUT`, `DELETE` | 403 |
 | F21 | Atualizar sem campo obrigatório | `PUT /api/denuncias/{id}` | 400 |
 | F22 | CRUD da conta | `GET`, `PUT`, `DELETE /api/conta` | 200, 200, 204; depois token e login recusados |
+| F23 | Recuperação de senha | `POST /esqueci-senha`, `POST /redefinir-senha`, login | 200 com código; 204; senha antiga 401 e nova 200; código reusado 400 |
+| F24 | Código errado e e-mail sem conta | `POST /redefinir-senha`, `POST /esqueci-senha` | 400; 200 sem código |
+| F25 | Status da denúncia | `POST /api/denuncias` ×3 pessoas + `GET` | Recebida com 1 pessoa; Confirmada com 3 |
 
 ## 2. Persistência (`PersistenciaTest`)
 
