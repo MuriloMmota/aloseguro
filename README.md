@@ -60,6 +60,7 @@ Não precisa instalar Maven: o IntelliJ já traz um.
 | `LLM_API_KEY` | não | Chave da IA (Google AI Studio). Sem ela, os relatos são classificados por palavras-chave |
 | `LLM_MODEL` | não | Padrão `gemini-flash-latest` |
 | `DADOS_DEMO` | não | `true` (padrão) carrega 1000 números fictícios se o banco estiver vazio |
+| `SENHA_CODIGO_NA_TELA` | não | `true` (padrão) mostra na tela o código de recuperação de senha, já que o projeto não envia e-mail |
 | `DADOS_DEMO_RECRIAR` | não | `true` apaga tudo e recria os dados fictícios (usar uma vez só) |
 
 > **Nunca coloque senha ou chave em nenhum arquivo do repositório.** Elas ficam só no IntelliJ (Run Configuration) e no painel do Render.
@@ -110,13 +111,15 @@ Relatório completo: `docs/testes/RELATORIO_TESTES.md`.
 |---|---|---|---|
 | POST | `/api/auth/cadastro` | Público | Cria conta e devolve o token |
 | POST | `/api/auth/login` | Público | Devolve o token JWT (bloqueia após 5 erros seguidos) |
+| POST | `/api/auth/esqueci-senha` | Público | "Esqueceu sua senha?": gera um código de 6 dígitos (em demonstração ele aparece na tela) |
+| POST | `/api/auth/redefinir-senha` | Público | Confere o código e grava a nova senha |
 | GET | `/api/numeros/{numero}` | Público | Consulta: score, nível, confiança, fatores, tópicos e relatos |
 | GET | `/api/motor` | Público | Explica os fatores e faixas do motor de risco |
 | GET | `/api/status` | Público | Totais da base e situação da IA |
 | GET | `/api/numeros/ranking?dias=30&limite=10` | **Token** | Números mais denunciados |
 | POST | `/api/denuncias` | **Token** | Registra uma denúncia (a IA identifica os tópicos) |
 | GET | `/api/denuncias/minhas` | **Token** | Histórico do usuário |
-| GET / PUT / DELETE | `/api/denuncias/{id}` | **Token** | Ver, corrigir ou excluir a própria denúncia |
+| GET / PUT / DELETE | `/api/denuncias/{id}` | **Token** | Ver, corrigir ou excluir a própria denúncia (com o status: Recebida, Em análise ou Confirmada) |
 | GET / PUT / DELETE | `/api/conta` | **Token** | Ver perfil, alterar nome ou excluir a conta |
 
 Rotas com **Token** exigem `Authorization: Bearer <token>`. Coleção do Postman em `docs/postman/`.
@@ -136,3 +139,16 @@ O score vai de 0 a 100 e é a soma de 6 fatores explicáveis, mostrados na tela:
 
 Faixas: até 29 **baixo** · 30 a 59 **atenção** · 60 ou mais **alto**. Central oficial sempre mostra o alerta de spoofing.
 Código em `backend/src/main/java/br/com/aloseguro/motor/MotorRisco.java`.
+
+## 9. Telas de alerta (modo crise)
+
+Ao consultar um número, o site reage ao nível de risco:
+
+| Nível | O que aparece |
+|---|---|
+| Alto risco | **Modo crise**: tela inteira vermelha mandando desligar a ligação; depois, o painel completo com uma faixa fixa de alerta |
+| Atenção | Aviso em âmbar no meio da tela, sem tom de urgência |
+| Central oficial | Aviso em azul sobre spoofing (o número pode ter sido clonado) |
+| Baixo / sem registros | Vai direto para o painel |
+
+O resultado é um painel (dashboard) com medidor do score, indicadores, gráfico dos 6 fatores, tópicos relatados, relatos e "o que fazer agora".
