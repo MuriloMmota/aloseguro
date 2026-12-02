@@ -21,7 +21,10 @@
             <label for="email">E-mail</label>
             <input id="email" type="email" autocomplete="email" required>
 
-            <label for="senha">Senha</label>
+            <div class="rotulo-linha">
+                <label for="senha">Senha</label>
+                <a href="recuperar-senha.html" id="link-esqueci">Esqueceu sua senha?</a>
+            </div>
             <input id="senha" type="password" autocomplete="current-password" required>
 
             <div id="aviso" class="aviso" hidden></div>
@@ -39,6 +42,16 @@
 <script>
     const voltar = parametro('voltar') || 'index.html';
     document.getElementById('link-cadastro').href = 'cadastro.html?voltar=' + encodeURIComponent(voltar);
+    // e-mail digitado vai junto para a tela de recuperação; e volta preenchido depois de trocar a senha
+    if (parametro('email')) document.getElementById('email').value = parametro('email');
+    if (parametro('senha') === 'alterada') {
+        mostrarSucesso(document.getElementById('aviso'), 'Senha alterada! Entre com a nova senha.');
+        document.getElementById('senha').focus();
+    }
+    document.getElementById('link-esqueci').addEventListener('click', evento => {
+        const email = document.getElementById('email').value.trim();
+        if (email) evento.currentTarget.href = 'recuperar-senha.html?email=' + encodeURIComponent(email);
+    });
 
     document.getElementById('form-login').addEventListener('submit', async evento => {
         evento.preventDefault();

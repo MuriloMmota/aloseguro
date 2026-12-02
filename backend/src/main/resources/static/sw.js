@@ -5,9 +5,9 @@
  * internet, usa a cópia guardada das páginas. A API nunca é guardada em cache, porque o
  * risco de um número precisa estar sempre atualizado.
  */
-const CACHE = 'aloseguro-v2';
+const CACHE = 'aloseguro-v3';
 const ARQUIVOS = [
-    'index.html', 'como-funciona.html', 'acessibilidade.html', 'offline.html',
+    'index.html', 'entrar.html', 'recuperar-senha.html', 'como-funciona.html', 'acessibilidade.html', 'offline.html',
     'css/estilo.css', 'js/app.js', 'js/consulta.js',
     'icones/icone-192.png', 'icones/icone-512.png', 'manifest.json'
 ];

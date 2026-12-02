@@ -50,6 +50,11 @@ public class Usuario {
         this.nome = nome;
     }
 
+    /** Recebe a nova senha já transformada em hash BCrypt. */
+    public void alterarSenha(String senhaHash) {
+        this.senhaHash = senhaHash;
+    }
+
     /** Usado apenas pelos testes, para simular contas antigas. */
     public void definirCriadoEm(Instant criadoEm) {
         this.criadoEm = criadoEm;

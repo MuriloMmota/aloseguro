@@ -355,6 +355,79 @@ class ApiFuncionalTest {
                 .andExpect(status().isUnauthorized());
     }
 
+    // ================================================================ recuperação de senha
+
+    @Test
+    @DisplayName("Senha - esqueci a senha, redefino com o código e entro com a nova senha")
+    void recuperacaoDeSenha() throws Exception {
+        String email = emailNovo();
+        cadastrarEObterToken(email);
+
+        String resposta = mvc.perform(post("/api/auth/esqueci-senha").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"%s\"}".formatted(email)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.codigoDemonstracao").isNotEmpty())
+                .andReturn().getResponse().getContentAsString();
+        String codigo = JsonPath.read(resposta, "$.codigoDemonstracao");
+
+        mvc.perform(post("/api/auth/redefinir-senha").contentType(MediaType.APPLICATION_JSON)
+                        .content(redefinir(email, codigo, "novaSenha1")))
+                .andExpect(status().isNoContent());
+
+        // senha antiga não entra mais; a nova entra
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content(login(email, "senha123")))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content(login(email, "novaSenha1")))
+                .andExpect(status().isOk());
+
+        // o código só pode ser usado uma vez
+        mvc.perform(post("/api/auth/redefinir-senha").contentType(MediaType.APPLICATION_JSON)
+                        .content(redefinir(email, codigo, "outraSenha2")))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("Senha - código errado devolve 400 e e-mail sem conta não gera código")
+    void recuperacaoDeSenhaInvalida() throws Exception {
+        String email = emailNovo();
+        cadastrarEObterToken(email);
+        mvc.perform(post("/api/auth/esqueci-senha").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"%s\"}".formatted(email)))
+                .andExpect(status().isOk());
+
+        mvc.perform(post("/api/auth/redefinir-senha").contentType(MediaType.APPLICATION_JSON)
+                        .content(redefinir(email, "000000", "novaSenha1")))
+                .andExpect(status().isBadRequest());
+
+        mvc.perform(post("/api/auth/esqueci-senha").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"ninguem@aloseguro.com\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.codigoDemonstracao").doesNotExist());
+    }
+
+    // ================================================================ status da denúncia
+
+    @Test
+    @DisplayName("Status - denúncia começa como Recebida e vira Confirmada com 3 pessoas")
+    void statusDaDenuncia() throws Exception {
+        String numero = "11955550077";
+        String token = cadastrarEObterToken(emailNovo());
+        long id = criarDenuncia(token, numero, "PEDIU_SENHA", "Pediu a senha");
+
+        mvc.perform(get("/api/denuncias/" + id).header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("RECEBIDA"))
+                .andExpect(jsonPath("$.pessoasQueDenunciaram").value(1));
+
+        criarDenuncia(cadastrarEObterToken(emailNovo()), numero, "PEDIU_SENHA", "Também pediu a senha");
+        criarDenuncia(cadastrarEObterToken(emailNovo()), numero, "PEDIU_CODIGO", "Pediu o código");
+
+        mvc.perform(get("/api/denuncias/" + id).header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CONFIRMADA"))
+                .andExpect(jsonPath("$.pessoasQueDenunciaram").value(3));
+    }
+
     // ================================================================ auxiliares
 
     private String cadastrarEObterToken(String email) throws Exception {
@@ -384,6 +457,10 @@ class ApiFuncionalTest {
 
     private static String login(String email, String senha) {
         return "{\"email\":\"%s\",\"senha\":\"%s\"}".formatted(email, senha);
+    }
+
+    private static String redefinir(String email, String codigo, String novaSenha) {
+        return "{\"email\":\"%s\",\"codigo\":\"%s\",\"novaSenha\":\"%s\"}".formatted(email, codigo, novaSenha);
     }
 
     private static String denuncia(String numero, String tipo, String descricao) {

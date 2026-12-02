@@ -106,6 +106,7 @@
                         <a class="num" href="index.html?numero=${escapar(d.numero)}">${escapar(d.numeroFormatado)}</a>
                         <span class="data">Registrada em ${formatarDataHora(d.registradaEm)}</span>
                     </div>
+                    ${statusDenuncia(d)}
                     ${d.descricao ? `<p>${escapar(d.descricao)}</p>` : ''}
                     <ul class="etiquetas">${d.tags.map(t => `<li class="etiqueta">${escapar(t.descricao)}</li>`).join('')}</ul>
                     <span class="origem">${d.tagsOrigem === 'IA' ? 'Tópicos identificados por IA' : 'Tópicos identificados por palavras-chave'}</span>
@@ -120,6 +121,22 @@
             lista.innerHTML = '';
             mostrarErro(aviso, erro);
         }
+    }
+
+    /** Status da denúncia: Recebida → Em análise → Confirmada pela comunidade (3+ pessoas). */
+    function statusDenuncia(d) {
+        const etapas = ['RECEBIDA', 'EM_ANALISE', 'CONFIRMADA'];
+        const nomes = ['Recebida', 'Em análise', 'Confirmada'];
+        const atual = Math.max(0, etapas.indexOf(d.status));
+        return `
+            <div class="status-denuncia status-${escapar(d.status)}">
+                <span class="selo-status">${escapar(d.statusDescricao)}</span>
+                <ol class="progresso" aria-label="Andamento da denúncia: ${escapar(d.statusDescricao)}">
+                    ${nomes.map((n, i) => `<li class="${i <= atual ? 'feito' : ''}"${i === atual ? ' aria-current="step"' : ''}>${n}</li>`).join('')}
+                </ol>
+                <span class="ajuda">${escapar(d.statusExplicacao)} ${d.pessoasQueDenunciaram > 1
+                    ? `(${d.pessoasQueDenunciaram} pessoas no total)` : ''}</span>
+            </div>`;
     }
 
     // ---------------- editar

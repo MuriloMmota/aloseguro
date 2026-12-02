@@ -1,6 +1,7 @@
 package br.com.aloseguro.dto;
 
 import br.com.aloseguro.model.Denuncia;
+import br.com.aloseguro.model.StatusDenuncia;
 import br.com.aloseguro.model.TagRelato;
 import br.com.aloseguro.model.TipoAbordagem;
 import br.com.aloseguro.util.NumeroTelefone;
@@ -51,13 +52,22 @@ public final class DenunciaDtos {
             LocalDateTime dataHoraLigacao,
             List<TagDto> tags,
             String tagsOrigem,
-            Instant registradaEm) {
+            Instant registradaEm,
+            StatusDenuncia status,
+            String statusDescricao,
+            String statusExplicacao,
+            long pessoasQueDenunciaram) {
 
-        public static DenunciaResponse de(Denuncia d) {
+        /**
+         * @param pessoasQueDenunciaram quantas pessoas diferentes denunciaram o mesmo número
+         *                              (define o status da denúncia)
+         */
+        public static DenunciaResponse de(Denuncia d, long pessoasQueDenunciaram) {
             String numero = d.getNumero().getNumero();
             List<TagDto> tags = d.getTags().stream()
                     .map(t -> new TagDto(t.name(), t.getDescricao()))
                     .toList();
+            StatusDenuncia status = StatusDenuncia.porPessoas(pessoasQueDenunciaram);
             return new DenunciaResponse(
                     d.getId(),
                     numero,
@@ -69,7 +79,11 @@ public final class DenunciaDtos {
                     d.getDataHoraLigacao(),
                     tags,
                     d.getTagsOrigem(),
-                    d.getCriadoEm());
+                    d.getCriadoEm(),
+                    status,
+                    status.getDescricao(),
+                    status.getExplicacao(),
+                    pessoasQueDenunciaram);
         }
     }
 

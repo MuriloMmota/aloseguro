@@ -1,7 +1,10 @@
 package br.com.aloseguro.controller;
 
 import br.com.aloseguro.dto.AuthDtos.CadastroRequest;
+import br.com.aloseguro.dto.AuthDtos.EsqueciSenhaRequest;
+import br.com.aloseguro.dto.AuthDtos.EsqueciSenhaResponse;
 import br.com.aloseguro.dto.AuthDtos.LoginRequest;
+import br.com.aloseguro.dto.AuthDtos.RedefinirSenhaRequest;
 import br.com.aloseguro.dto.AuthDtos.TokenResponse;
 import br.com.aloseguro.service.AuthService;
 import jakarta.validation.Valid;
@@ -33,5 +36,18 @@ public class AuthController {
     @PostMapping("/login")
     public TokenResponse login(@Valid @RequestBody LoginRequest req) {
         return authService.login(req);
+    }
+
+    /** POST /api/auth/esqueci-senha — gera o código de recuperação de senha. */
+    @PostMapping("/esqueci-senha")
+    public EsqueciSenhaResponse esqueciSenha(@Valid @RequestBody EsqueciSenhaRequest req) {
+        return authService.esqueciSenha(req);
+    }
+
+    /** POST /api/auth/redefinir-senha — confere o código e troca a senha. */
+    @PostMapping("/redefinir-senha")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void redefinirSenha(@Valid @RequestBody RedefinirSenhaRequest req) {
+        authService.redefinirSenha(req);
     }
 }

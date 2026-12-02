@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AlôSeguro — Recuperar senha</title>
+    <meta name="theme-color" content="#0b1220">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="icones/icone-192.png">
+    <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<header id="topo"></header>
+
+<main id="conteudo" tabindex="-1">
+    <div class="estreito">
+        <h1>Recuperar senha</h1>
+        <p class="subtitulo">Em dois passos: pedimos um código e você cria uma senha nova.</p>
+
+        <ol class="etapas" aria-label="Etapas">
+            <li id="etapa-1" class="atual" aria-current="step">1. Seu e-mail</li>
+            <li id="etapa-2">2. Código e nova senha</li>
+        </ol>
+
+        <!-- Passo 1: pedir o código -->
+        <form class="cartao" id="form-pedir" novalidate>
+            <label for="email">E-mail da conta</label>
+            <input id="email" type="email" autocomplete="email" required>
+            <div id="aviso-1" class="aviso" hidden></div>
+            <button class="botao largo" type="submit" id="botao-pedir">Receber código</button>
+            <p class="rodape-form"><a href="entrar.html">Voltar para o login</a></p>
+        </form>
+
+        <!-- Passo 2: código + nova senha -->
+        <form class="cartao" id="form-redefinir" novalidate hidden>
+            <div class="codigo-demo" id="codigo-demo" hidden>
+                <span class="rotulo">Seu código de recuperação</span>
+                <strong id="codigo-valor"></strong>
+                <span class="ajuda" id="codigo-ajuda"></span>
+            </div>
+            <p class="ajuda" id="info-passo2"></p>
+
+            <label for="codigo">Código de 6 números</label>
+            <input id="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required>
+
+            <label for="nova-senha">Nova senha</label>
+            <input id="nova-senha" type="password" autocomplete="new-password" minlength="6" maxlength="72"
+                   aria-describedby="ajuda-senha" required>
+            <span class="ajuda" id="ajuda-senha">Mínimo de 6 caracteres.</span>
+
+            <label for="confirmar-senha">Repita a nova senha</label>
+            <input id="confirmar-senha" type="password" autocomplete="new-password" required>
+
+            <div id="aviso-2" class="aviso" hidden></div>
+            <button class="botao largo" type="submit" id="botao-redefinir">Salvar nova senha</button>
+            <p class="rodape-form"><button type="button" class="link" id="pedir-de-novo">Pedir outro código</button></p>
+        </form>
+    </div>
+</main>
+
+<footer id="rodape"></footer>
+
+<script src="js/app.js"></script>
+<script>
+    const formPedir = document.getElementById('form-pedir');
+    const formRedefinir = document.getElementById('form-redefinir');
+    const campoEmail = document.getElementById('email');
+    if (parametro('email')) campoEmail.value = parametro('email');
+
+    function irParaPasso(n) {
+        formPedir.hidden = n !== 1;
+        formRedefinir.hidden = n !== 2;
+        document.getElementById('etapa-1').className = n === 1 ? 'atual' : 'feita';
+        document.getElementById('etapa-2').className = n === 2 ? 'atual' : '';
+        document.getElementById('etapa-1').toggleAttribute('aria-current', n === 1);
+        document.getElementById('etapa-2').toggleAttribute('aria-current', n === 2);
+        if (n === 1) document.getElementById('etapa-1').setAttribute('aria-current', 'step');
+        if (n === 2) document.getElementById('etapa-2').setAttribute('aria-current', 'step');
+    }
+
+    // Passo 1: pede o código
+    formPedir.addEventListener('submit', async evento => {
+        evento.preventDefault();
+        const aviso = document.getElementById('aviso-1');
+        const botao = document.getElementById('botao-pedir');
+        aviso.hidden = true;
+        campoEmail.removeAttribute('aria-invalid');
+        botao.disabled = true;
+        try {
+            const r = await chamarApi('/auth/esqueci-senha', {
+                method: 'POST', body: JSON.stringify({ email: campoEmail.value.trim() })
+            });
+            const demo = document.getElementById('codigo-demo');
+            if (r.codigoDemonstracao) {
+                // Sem serviço de e-mail no projeto: em modo de demonstração o código aparece aqui
+                document.getElementById('codigo-valor').textContent = r.codigoDemonstracao;
+                document.getElementById('codigo-ajuda').textContent =
+                    `Modo de demonstração: num sistema real ele chegaria por e-mail. Vale por ${r.validadeMinutos} minutos.`;
+                demo.hidden = false;
+            } else {
+                demo.hidden = true;
+            }
+            document.getElementById('info-passo2').textContent = r.mensagem
+                + ' Digite o código abaixo e escolha a nova senha.';
+            irParaPasso(2);
+            document.getElementById('codigo').focus();
+        } catch (erro) {
+            campoEmail.setAttribute('aria-invalid', 'true');
+            mostrarErro(aviso, erro);
+        } finally {
+            botao.disabled = false;
+        }
+    });
+
+    // Passo 2: confere o código e troca a senha
+    formRedefinir.addEventListener('submit', async evento => {
+        evento.preventDefault();
+        const aviso = document.getElementById('aviso-2');
+        const botao = document.getElementById('botao-redefinir');
+        const codigo = document.getElementById('codigo');
+        const nova = document.getElementById('nova-senha');
+        const confirmar = document.getElementById('confirmar-senha');
+        aviso.hidden = true;
+        [codigo, nova, confirmar].forEach(c => c.removeAttribute('aria-invalid'));
+
+        if (!/^\d{6}$/.test(codigo.value.trim())) {
+            codigo.setAttribute('aria-invalid', 'true');
+            mostrarErro(aviso, new Error('Digite o código de 6 números.'));
+            codigo.focus();
+            return;
+        }
+        if (nova.value.length < 6) {
+            nova.setAttribute('aria-invalid', 'true');
+            mostrarErro(aviso, new Error('A nova senha precisa ter pelo menos 6 caracteres.'));
+            nova.focus();
+            return;
+        }
+        if (nova.value !== confirmar.value) {
+            confirmar.setAttribute('aria-invalid', 'true');
+            mostrarErro(aviso, new Error('As duas senhas não são iguais.'));
+            confirmar.focus();
+            return;
+        }
+
+        botao.disabled = true;
+        try {
+            await chamarApi('/auth/redefinir-senha', {
+                method: 'POST',
+                body: JSON.stringify({ email: campoEmail.value.trim(), codigo: codigo.value.trim(), novaSenha: nova.value })
+            });
+            location.href = 'entrar.html?senha=alterada&email=' + encodeURIComponent(campoEmail.value.trim());
+        } catch (erro) {
+            codigo.setAttribute('aria-invalid', 'true');
+            mostrarErro(aviso, erro);
+            botao.disabled = false;
+        }
+    });
+
+    document.getElementById('pedir-de-novo').addEventListener('click', () => {
+        irParaPasso(1);
+        campoEmail.focus();
+    });
+</script>
+</body>
+</html>

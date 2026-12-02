@@ -13,7 +13,7 @@
 <header id="topo"></header>
 
 <main id="conteudo" tabindex="-1">
-    <div class="medio">
+    <div class="largo-painel">
         <h1>Números mais denunciados</h1>
         <p class="subtitulo">
             Ranking dos números com mais denúncias no período
@@ -24,15 +24,16 @@
             </select>
         </p>
 
-        <div class="cartao">
-            <div class="tabela-rolagem"><table class="tabela">
-                <caption class="sr-only">Números mais denunciados no período</caption>
-                <thead>
-                <tr><th scope="col">#</th><th scope="col">Número</th><th scope="col">Denúncias</th><th scope="col">Última denúncia</th></tr>
-                </thead>
-                <tbody id="corpo"><tr><td colspan="4" class="vazio">Carregando...</td></tr></tbody>
-            </table></div>
+        <div class="painel-kpis kpis-ranking">
+            <div class="cartao kpi"><span class="rotulo">Denúncias no Top 10</span><strong id="k-total">—</strong><span class="kpi-sub" id="k-periodo"></span></div>
+            <div class="cartao kpi"><span class="rotulo">Mais denunciado</span><strong id="k-lider">—</strong><span class="kpi-sub" id="k-lider-sub"></span></div>
+            <div class="cartao kpi"><span class="rotulo">Denúncia mais recente</span><strong id="k-recente">—</strong><span class="kpi-sub" id="k-recente-sub"></span></div>
         </div>
+
+        <section class="cartao" aria-labelledby="t-ranking">
+            <h2 id="t-ranking" class="h3">Top 10 do período</h2>
+            <ol class="ranking" id="corpo"><li class="vazio">Carregando...</li></ol>
+        </section>
         <div id="aviso" class="aviso" hidden></div>
     </div>
 </main>
@@ -48,20 +49,36 @@
 
     async function carregar() {
         const corpo = document.getElementById('corpo');
-        const dias = document.getElementById('periodo').value;
+        const select = document.getElementById('periodo');
+        const dias = select.value;
         try {
             const itens = await chamarApi('/numeros/ranking?dias=' + dias + '&limite=10', { protegida: true });
+            document.getElementById('k-periodo').textContent = select.options[select.selectedIndex].text;
             if (itens.length === 0) {
-                corpo.innerHTML = '<tr><td colspan="4" class="vazio">Nenhuma denúncia neste período.</td></tr>';
+                corpo.innerHTML = '<li class="vazio">Nenhuma denúncia neste período.</li>';
+                ['k-total', 'k-lider', 'k-recente'].forEach(id => document.getElementById(id).textContent = '0');
                 return;
             }
+            const maior = itens[0].totalDenuncias;
+            const recente = itens.reduce((a, b) => new Date(b.ultimaDenuncia) > new Date(a.ultimaDenuncia) ? b : a);
+            document.getElementById('k-total').textContent = itens.reduce((t, i) => t + i.totalDenuncias, 0).toLocaleString('pt-BR');
+            document.getElementById('k-lider').textContent = itens[0].numeroFormatado;
+            document.getElementById('k-lider-sub').textContent = `${maior} denúncias`;
+            document.getElementById('k-recente').textContent = tempoRelativo(recente.ultimaDenuncia);
+            document.getElementById('k-recente-sub').textContent = recente.numeroFormatado;
+
             corpo.innerHTML = itens.map((item, i) => `
-                <tr>
-                    <td class="posicao">${i + 1}</td>
-                    <td><a href="index.html?numero=${escapar(item.numero)}">${escapar(item.numeroFormatado)}</a></td>
-                    <td class="total">${item.totalDenuncias}</td>
-                    <td>${formatarDataHora(item.ultimaDenuncia)}</td>
-                </tr>`).join('');
+                <li>
+                    <span class="posicao" aria-hidden="true">${i + 1}</span>
+                    <div class="ranking-corpo">
+                        <div class="barra-cab">
+                            <a href="index.html?numero=${escapar(item.numero)}">${escapar(item.numeroFormatado)}</a>
+                            <span class="valor">${item.totalDenuncias} <small>denúncias</small></span>
+                        </div>
+                        <div class="barra" aria-hidden="true"><div class="preenchido" style="width:${Math.round(100 * item.totalDenuncias / maior)}%"></div></div>
+                        <span class="ajuda">Última denúncia ${escapar(tempoRelativo(item.ultimaDenuncia))} · ${formatarDataHora(item.ultimaDenuncia)}</span>
+                    </div>
+                </li>`).join('');
         } catch (erro) {
             corpo.innerHTML = '';
             mostrarErro(document.getElementById('aviso'), erro);

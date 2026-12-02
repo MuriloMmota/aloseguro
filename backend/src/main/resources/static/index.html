@@ -42,55 +42,99 @@
 
     <div id="erro-consulta" class="aviso erro" hidden></div>
 
-    <section id="resultado" class="resultado cartao" hidden aria-labelledby="r-numero" tabindex="-1">
-        <div class="resultado-topo">
-            <div>
+    <section id="resultado" class="painel" hidden aria-labelledby="r-numero" tabindex="-1">
+        <div class="faixa-crise" id="r-faixa" hidden role="status"></div>
+
+        <div class="painel-topo cartao">
+            <div class="painel-id">
+                <span class="rotulo">Número consultado</span>
                 <h2 class="numero-consultado" id="r-numero"></h2>
                 <div class="tipo-linha" id="r-tipo"></div>
             </div>
-            <span class="selo" id="r-selo"></span>
-        </div>
-
-        <div class="placar" id="r-placar">
-            <div class="nota" id="r-score" aria-hidden="true"></div>
-            <div>
-                <div class="barra" role="meter" aria-valuemin="0" aria-valuemax="100" id="r-medidor" aria-label="Score de risco">
-                    <div class="preenchido" id="r-preenchido" style="width:0"></div>
-                </div>
+            <div class="painel-status">
+                <span class="rotulo">Status do número</span>
+                <span class="selo" id="r-selo"></span>
+                <span class="consultado-em" id="r-quando"></span>
             </div>
-            <div class="confianca" id="r-confianca"></div>
         </div>
 
-        <p class="mensagem-risco" id="r-mensagem" role="status"></p>
-
-        <div class="resumo-numeros">
-            <div><strong id="r-total">0</strong><span>denúncias no total</span></div>
-            <div><strong id="r-30d">0</strong><span>nos últimos 30 dias</span></div>
-            <div><strong id="r-pessoas">0</strong><span>pessoas diferentes</span></div>
+        <div class="painel-kpis">
+            <div class="cartao kpi kpi-gauge" id="r-placar">
+                <span class="rotulo">Score de risco</span>
+                <div class="gauge" role="meter" aria-valuemin="0" aria-valuemax="100" id="r-medidor" aria-label="Score de risco">
+                    <svg viewBox="0 0 200 116" aria-hidden="true" focusable="false">
+                        <path class="gauge-trilho" d="M 16 100 A 84 84 0 0 1 184 100" pathLength="100"></path>
+                        <path class="gauge-valor" id="r-arco" d="M 16 100 A 84 84 0 0 1 184 100" pathLength="100"></path>
+                        <line class="gauge-marca" x1="0" y1="0" x2="0" y2="0" id="r-marca30"></line>
+                        <line class="gauge-marca" x1="0" y1="0" x2="0" y2="0" id="r-marca60"></line>
+                    </svg>
+                    <div class="gauge-numero"><strong id="r-score">0</strong><small>/100</small></div>
+                </div>
+                <div class="gauge-legenda" aria-hidden="true"><span>Baixo</span><span>Atenção</span><span>Alto</span></div>
+            </div>
+            <div class="cartao kpi">
+                <span class="rotulo">Confiança da análise</span>
+                <strong id="r-confianca">—</strong>
+                <span class="kpi-sub" id="r-confianca-sub"></span>
+            </div>
+            <div class="cartao kpi">
+                <span class="rotulo">Denúncias no total</span>
+                <strong id="r-total">0</strong>
+                <span class="kpi-sub"><span id="r-30d">0</span> nos últimos 30 dias</span>
+            </div>
+            <div class="cartao kpi">
+                <span class="rotulo">Pessoas diferentes</span>
+                <strong id="r-pessoas">0</strong>
+                <span class="kpi-sub">denunciaram este número</span>
+            </div>
         </div>
 
-        <div class="secao">
-            <h3>Por que essa nota? Os 6 fatores do motor de risco</h3>
-            <ul class="fatores" id="r-fatores"></ul>
-            <p class="ajuda"><a href="como-funciona.html">Entenda como cada fator é calculado</a></p>
+        <p class="mensagem-risco cartao" id="r-mensagem" role="status"></p>
+
+        <div class="painel-grade">
+            <div class="cartao">
+                <h3>Por que essa nota? Os 6 fatores do motor</h3>
+                <ul class="grafico-barras" id="r-fatores"></ul>
+                <p class="ajuda"><a href="como-funciona.html">Entenda como cada fator é calculado</a></p>
+            </div>
+            <div class="cartao">
+                <h3>O que fazer agora</h3>
+                <ol class="checklist" id="r-acoes"></ol>
+            </div>
         </div>
 
-        <div class="duas-colunas">
-            <div>
+        <div class="painel-grade">
+            <div class="cartao">
                 <h3>O que os golpistas pediram</h3>
                 <p class="ajuda">Tópicos identificados pela IA nos relatos das denúncias.</p>
-                <ul class="etiquetas" id="r-topicos"></ul>
+                <ul class="grafico-barras topicos" id="r-topicos"></ul>
             </div>
-            <div>
+            <div class="cartao">
                 <h3>Relatos recentes</h3>
-                <ul class="relatos" id="r-relatos"></ul>
+                <ul class="linha-tempo" id="r-relatos"></ul>
             </div>
         </div>
 
         <div class="acoes-resultado">
             <a class="botao secundario" id="r-denunciar" href="denunciar.html">Recebi ligação deste número: denunciar</a>
+            <button class="botao leve" type="button" id="r-nova">Consultar outro número</button>
         </div>
     </section>
+
+    <!-- Modo crise (alto risco) e alertas (atenção / central oficial) -->
+    <dialog id="alerta" class="alerta" aria-labelledby="alerta-titulo" aria-describedby="alerta-texto">
+        <div class="alerta-conteudo">
+            <div class="alerta-icone" id="alerta-icone" aria-hidden="true"></div>
+            <p class="alerta-chamada" id="alerta-chamada"></p>
+            <h2 id="alerta-titulo"></h2>
+            <p id="alerta-texto"></p>
+            <ul class="alerta-passos" id="alerta-passos"></ul>
+            <div class="alerta-botoes">
+                <button type="button" class="botao" id="alerta-ok"></button>
+                <a class="botao leve" id="alerta-denunciar" href="denunciar.html">Denunciar este número</a>
+            </div>
+        </div>
+    </dialog>
 
     <section class="dicas" aria-label="Como se proteger">
         <div class="cartao">

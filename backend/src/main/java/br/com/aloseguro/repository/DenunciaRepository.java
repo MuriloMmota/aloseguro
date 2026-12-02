@@ -33,6 +33,10 @@ public interface DenunciaRepository extends JpaRepository<Denuncia, Long> {
             """)
     long contarVizinhosDenunciados(@Param("prefixo") String prefixo, @Param("numero") String numero);
 
+    /** Quantas pessoas diferentes denunciaram o número (usado no status da denúncia). */
+    @Query("select count(distinct d.usuario.id) from Denuncia d where d.numero = :numero")
+    long contarPessoasDoNumero(@Param("numero") NumeroSuspeito numero);
+
     @Modifying
     @Query("delete from Denuncia d where d.usuario = :usuario")
     int apagarDoUsuario(@Param("usuario") Usuario usuario);

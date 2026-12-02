@@ -60,12 +60,12 @@ public class DenunciaService {
         Denuncia denuncia = new Denuncia(numero, usuario, textoOuNulo(req.bancoAlegado()), req.tipoAbordagem(),
                 textoOuNulo(req.descricao()), req.dataHoraLigacao());
         classificar(denuncia);
-        return DenunciaResponse.de(denuncias.save(denuncia));
+        return resposta(denuncias.save(denuncia));
     }
 
     @Transactional(readOnly = true)
     public DenunciaResponse buscar(String emailUsuario, Long id) {
-        return DenunciaResponse.de(buscarDoDono(emailUsuario, id));
+        return resposta(buscarDoDono(emailUsuario, id));
     }
 
     @Transactional
@@ -74,7 +74,7 @@ public class DenunciaService {
         denuncia.atualizar(textoOuNulo(req.bancoAlegado()), req.tipoAbordagem(), textoOuNulo(req.descricao()),
                 req.dataHoraLigacao());
         classificar(denuncia);   // o texto mudou: a IA classifica de novo
-        return DenunciaResponse.de(denuncia);
+        return resposta(denuncia);
     }
 
     @Transactional
@@ -85,8 +85,13 @@ public class DenunciaService {
     @Transactional(readOnly = true)
     public List<DenunciaResponse> minhas(String emailUsuario) {
         return denuncias.buscarDoUsuario(buscarUsuario(emailUsuario)).stream()
-                .map(DenunciaResponse::de)
+                .map(this::resposta)
                 .toList();
+    }
+
+    /** Monta a resposta com o status, que depende de quantas pessoas denunciaram o mesmo número. */
+    private DenunciaResponse resposta(Denuncia denuncia) {
+        return DenunciaResponse.de(denuncia, denuncias.contarPessoasDoNumero(denuncia.getNumero()));
     }
 
     @Transactional(readOnly = true)
