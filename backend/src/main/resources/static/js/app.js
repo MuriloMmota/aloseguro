@@ -112,8 +112,10 @@ function montarEstrutura() {
         const link = (href, texto) =>
             `<a href="${href}"${pagina === href ? ' aria-current="page"' : ''}>${texto}</a>`;
         const conta = Sessao.logado()
-            ? `<span class="usuario">Olá, ${escapar(primeiroNome(Sessao.nome()))}</span>
-               <button type="button" id="botao-sair">Sair</button>`
+            ? `<div class="menu-conta">
+                   <span class="usuario">Olá, ${escapar(primeiroNome(Sessao.nome()))}</span>
+                   <button type="button" class="botao-sair" id="botao-sair">Sair da conta</button>
+               </div>`
             : link('entrar.html', 'Entrar');
 
         topo.className = 'topo';
@@ -156,6 +158,7 @@ function montarEstrutura() {
         rodape.className = 'rodape-site';
         rodape.innerHTML = `
             <p>AlôSeguro — Projeto A3 de Sistemas Distribuídos e Mobile · Universidade Anhembi Morumbi</p>
+            <p class="rodape-bo">Caiu em um golpe? <a href="https://www.gov.br/pt-br/servicos/registrar-ocorrencia-policial-online" target="_blank" rel="noopener">Registre um boletim de ocorrência online no gov.br<span class="sr-only"> (abre em nova aba)</span></a> e avise o seu banco.</p>
             <p><a href="como-funciona.html">Como calculamos o risco</a> · <a href="acessibilidade.html">Acessibilidade</a></p>
             <p>Os números e bancos exibidos são fictícios, criados para demonstração.</p>`;
     }

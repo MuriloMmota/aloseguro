@@ -31,7 +31,6 @@ async function consultar(texto) {
     try {
         const dados = await chamarApi('/numeros/' + digitos);
         exibir(dados);
-        history.replaceState(null, '', '?numero=' + dados.numero);
     } catch (erro) {
         resultado.hidden = true;
         campo.setAttribute('aria-invalid', 'true');
@@ -231,7 +230,6 @@ document.getElementById('alerta').addEventListener('close', () => {
 document.getElementById('r-nova').addEventListener('click', () => {
     resultado.hidden = true;
     document.body.classList.remove('modo-crise');
-    history.replaceState(null, '', location.pathname);
     campo.value = '';
     window.scrollTo({ top: 0, behavior: 'smooth' });
     campo.focus();
@@ -250,9 +248,12 @@ async function carregarNumeros() {
 
 carregarNumeros();
 
-// Permite abrir a página já com um número: index.html?numero=11900000001
+// Links internos (ranking, minhas denúncias) podem abrir a página já com um número:
+// index.html?numero=11900000001. O parâmetro é apagado da barra de endereço na hora,
+// para que recarregar a página ou abrir o site de novo NÃO consulte nada sozinho.
 const inicial = parametro('numero');
 if (inicial) {
+    history.replaceState(null, '', location.pathname);
     campo.value = inicial;
     consultar(inicial);
 }
