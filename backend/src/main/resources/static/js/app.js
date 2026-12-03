@@ -130,7 +130,7 @@ function montarEstrutura() {
                 <nav class="menu" id="menu-principal" aria-label="Menu principal">
                     ${link('index.html', 'Consultar')}
                     ${link('denunciar.html', 'Denunciar')}
-                    ${link('ranking.html', 'Mais denunciados')}
+                    ${link('ranking.html', 'Painel')}
                     ${link('minhas.html', 'Minhas denúncias')}
                     ${link('como-funciona.html', 'Como funciona')}
                     ${conta}

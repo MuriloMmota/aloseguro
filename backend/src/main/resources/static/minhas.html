@@ -19,22 +19,45 @@
 
         <div id="aviso" class="aviso" hidden></div>
 
+        <section class="cartao perfil" aria-labelledby="p-nome">
+            <div class="perfil-id">
+                <span class="avatar" id="p-avatar" aria-hidden="true"></span>
+                <div>
+                    <h2 id="p-nome" class="h3"></h2>
+                    <span class="ajuda" id="p-email"></span>
+                </div>
+            </div>
+            <div class="perfil-kpis">
+                <div><strong id="p-total">—</strong><span>denúncias feitas</span></div>
+                <div><strong id="p-confirmadas">—</strong><span>confirmadas</span></div>
+                <div><strong id="p-analise">—</strong><span>em análise</span></div>
+            </div>
+        </section>
+
         <section class="cartao" aria-labelledby="t-lista">
             <h2 id="t-lista" class="sr-only">Lista de denúncias</h2>
             <ul class="lista-denuncias" id="lista"><li class="vazio">Carregando...</li></ul>
         </section>
 
-        <section class="cartao" aria-labelledby="t-conta">
-            <h2 id="t-conta">Minha conta</h2>
-            <p id="conta-info" class="ajuda"></p>
-            <form id="form-nome">
-                <label for="nome">Nome</label>
-                <input id="nome" maxlength="100" required>
-                <div class="acoes-resultado">
+        <section class="cartao conta" aria-labelledby="t-conta">
+            <h2 id="t-conta" class="h3">Configurações da conta</h2>
+            <p class="ajuda" id="conta-info"></p>
+
+            <form id="form-nome" class="conta-bloco">
+                <label for="nome">Seu nome</label>
+                <div class="campo-com-botao">
+                    <input id="nome" maxlength="100" required>
                     <button class="botao secundario" type="submit">Salvar nome</button>
-                    <button class="botao perigo" type="button" id="excluir-conta">Excluir minha conta</button>
                 </div>
             </form>
+
+            <div class="conta-bloco zona-perigo">
+                <div>
+                    <strong>Excluir minha conta</strong>
+                    <p class="ajuda">Apaga a sua conta e todas as suas denúncias do sistema. Não dá para desfazer.</p>
+                </div>
+                <button class="botao perigo" type="button" id="excluir-conta">Excluir conta</button>
+            </div>
         </section>
     </div>
 </main>
@@ -95,6 +118,9 @@
         const lista = document.getElementById('lista');
         try {
             denuncias = await chamarApi('/denuncias/minhas', { protegida: true });
+            document.getElementById('p-total').textContent = denuncias.length;
+            document.getElementById('p-confirmadas').textContent = denuncias.filter(d => d.status === 'CONFIRMADA').length;
+            document.getElementById('p-analise').textContent = denuncias.filter(d => d.status === 'EM_ANALISE').length;
             if (denuncias.length === 0) {
                 lista.innerHTML = '<li class="vazio">Você ainda não fez nenhuma denúncia. '
                     + '<a href="denunciar.html">Denunciar um número</a></li>';
@@ -207,12 +233,21 @@
     }
 
     // ---------------- conta
+    function mostrarPerfil(nome, email) {
+        const partes = (nome || '?').trim().split(/\s+/);
+        document.getElementById('p-avatar').textContent =
+            (partes[0][0] + (partes.length > 1 ? partes[partes.length - 1][0] : '')).toUpperCase();
+        document.getElementById('p-nome').textContent = nome;
+        document.getElementById('p-email').textContent = email;
+    }
+
     async function carregarConta() {
         try {
             const c = await chamarApi('/conta', { protegida: true });
             document.getElementById('nome').value = c.nome;
+            mostrarPerfil(c.nome, c.email);
             document.getElementById('conta-info').textContent =
-                `${c.email} · conta criada em ${formatarDataHora(c.criadoEm)} · ${c.totalDenuncias} denúncia(s)`;
+                `Conta criada em ${formatarDataHora(c.criadoEm)}.`;
         } catch (erro) { /* a lista já mostra o erro */ }
     }
 
@@ -224,6 +259,7 @@
                 body: JSON.stringify({ nome: document.getElementById('nome').value })
             });
             Sessao.salvar({ token: Sessao.token(), nome: c.nome });
+            mostrarPerfil(c.nome, c.email);
             mostrarSucesso(aviso, 'Nome atualizado.');
         } catch (erro) {
             mostrarErro(aviso, erro);

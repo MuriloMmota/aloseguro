@@ -223,6 +223,11 @@ function abrirAlerta(d) {
 }
 
 document.getElementById('alerta-ok').addEventListener('click', () => document.getElementById('alerta').close());
+document.getElementById('alerta-fechar').addEventListener('click', () => document.getElementById('alerta').close());
+// clicar fora do aviso (no fundo escuro) também fecha
+document.getElementById('alerta').addEventListener('click', evento => {
+    if (evento.target.id === 'alerta' && !evento.target.classList.contains('crise')) evento.target.close();
+});
 document.getElementById('alerta').addEventListener('close', () => {
     resultado.focus({ preventScroll: true });
     resultado.scrollIntoView({ behavior: 'smooth', block: 'start' });

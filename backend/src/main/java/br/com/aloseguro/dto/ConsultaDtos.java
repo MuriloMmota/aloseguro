@@ -4,6 +4,7 @@ import br.com.aloseguro.model.NivelRisco;
 import br.com.aloseguro.model.TipoLinha;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -82,5 +83,25 @@ public final class ConsultaDtos {
             long numerosCadastrados,
             long denunciasRegistradas,
             Instant agora) {
+    }
+
+    /** Painel (dashboard) das denúncias de um período: GET /api/estatisticas?dias=30 */
+    public record EstatisticasResponse(
+            int dias,
+            long totalDenuncias,
+            long numerosDenunciados,
+            long pessoasQueDenunciaram,
+            long classificadasPelaIa,
+            List<DiaResponse> porDia,
+            List<ContagemResponse> porTopico,
+            List<ContagemResponse> porEstado,
+            List<ContagemResponse> porTipoLinha,
+            List<RankingItemResponse> maisDenunciados) {
+    }
+
+    public record DiaResponse(LocalDate dia, long quantidade) {
+    }
+
+    public record ContagemResponse(String codigo, String descricao, long quantidade) {
     }
 }

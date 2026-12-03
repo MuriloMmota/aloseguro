@@ -428,6 +428,26 @@ class ApiFuncionalTest {
                 .andExpect(jsonPath("$.pessoasQueDenunciaram").value(3));
     }
 
+    // ================================================================ painel de estatísticas
+
+    @Test
+    @DisplayName("Estatísticas - exige login e devolve totais, série de 30 dias e tópicos")
+    void estatisticas() throws Exception {
+        mvc.perform(get("/api/estatisticas")).andExpect(status().isUnauthorized());
+
+        String token = cadastrarEObterToken(emailNovo());
+        criarDenuncia(token, "11955550088", "PEDIU_PIX", "Pediu um Pix urgente");
+
+        mvc.perform(get("/api/estatisticas?dias=30").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.dias").value(30))
+                .andExpect(jsonPath("$.totalDenuncias").isNumber())
+                .andExpect(jsonPath("$.porDia.length()").value(30))
+                .andExpect(jsonPath("$.porTopico").isArray())
+                .andExpect(jsonPath("$.porEstado[0].codigo").exists())
+                .andExpect(jsonPath("$.maisDenunciados").isArray());
+    }
+
     // ================================================================ auxiliares
 
     private String cadastrarEObterToken(String email) throws Exception {

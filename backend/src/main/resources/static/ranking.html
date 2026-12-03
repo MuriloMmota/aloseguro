@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>AlôSeguro — Mais denunciados</title>
+    <title>AlôSeguro — Painel das denúncias</title>
     <meta name="theme-color" content="#0b1220">
     <link rel="manifest" href="manifest.json">
     <link rel="icon" href="icones/icone-192.png">
@@ -13,76 +13,198 @@
 <header id="topo"></header>
 
 <main id="conteudo" tabindex="-1">
-    <div class="largo-painel">
-        <h1>Números mais denunciados</h1>
-        <p class="subtitulo">
-            Ranking dos números com mais denúncias no período
-            <select id="periodo" aria-label="Período do ranking" style="width:auto;display:inline-block;padding:4px 8px;margin-left:6px">
-                <option value="7">últimos 7 dias</option>
-                <option value="30" selected>últimos 30 dias</option>
-                <option value="90">últimos 90 dias</option>
-            </select>
-        </p>
-
-        <div class="painel-kpis kpis-ranking">
-            <div class="cartao kpi"><span class="rotulo">Denúncias no Top 10</span><strong id="k-total">—</strong><span class="kpi-sub" id="k-periodo"></span></div>
-            <div class="cartao kpi"><span class="rotulo">Mais denunciado</span><strong id="k-lider">—</strong><span class="kpi-sub" id="k-lider-sub"></span></div>
-            <div class="cartao kpi"><span class="rotulo">Denúncia mais recente</span><strong id="k-recente">—</strong><span class="kpi-sub" id="k-recente-sub"></span></div>
+    <div class="dash">
+        <div class="dash-cabecalho">
+            <div>
+                <h1>Painel das denúncias</h1>
+                <p class="subtitulo">Como o golpe da falsa central aparece nas denúncias da comunidade.</p>
+            </div>
+            <div class="filtro-periodo" role="group" aria-label="Período">
+                <button type="button" data-dias="7">7 dias</button>
+                <button type="button" data-dias="30" aria-pressed="true">30 dias</button>
+                <button type="button" data-dias="90">90 dias</button>
+            </div>
         </div>
 
-        <section class="cartao" aria-labelledby="t-ranking">
-            <h2 id="t-ranking" class="h3">Top 10 do período</h2>
-            <ol class="ranking" id="corpo"><li class="vazio">Carregando...</li></ol>
-        </section>
         <div id="aviso" class="aviso" hidden></div>
+
+        <div class="dash-kpis">
+            <div class="cartao kpi"><span class="rotulo">Denúncias</span><strong id="k-total">—</strong><span class="kpi-sub" id="k-total-sub">no período</span></div>
+            <div class="cartao kpi"><span class="rotulo">Números denunciados</span><strong id="k-numeros">—</strong><span class="kpi-sub">números diferentes</span></div>
+            <div class="cartao kpi"><span class="rotulo">Pessoas que denunciaram</span><strong id="k-pessoas">—</strong><span class="kpi-sub">contas diferentes</span></div>
+            <div class="cartao kpi"><span class="rotulo">Classificadas pela IA</span><strong id="k-ia">—</strong><span class="kpi-sub" id="k-ia-sub">dos relatos</span></div>
+        </div>
+
+        <section class="cartao" aria-labelledby="t-dia">
+            <div class="cartao-cab">
+                <h2 id="t-dia" class="h3">Denúncias por dia</h2>
+                <span class="ajuda" id="pico-dia"></span>
+            </div>
+            <div class="grafico-colunas" id="g-dias"></div>
+        </section>
+
+        <div class="dash-grade">
+            <section class="cartao" aria-labelledby="t-topicos">
+                <h2 id="t-topicos" class="h3">O que os golpistas pediram</h2>
+                <p class="ajuda">Tópicos que a IA encontrou nos relatos.</p>
+                <ul class="grafico-barras dash-barras" id="g-topicos"></ul>
+            </section>
+            <section class="cartao" aria-labelledby="t-estados">
+                <h2 id="t-estados" class="h3">De onde são os números (por DDD)</h2>
+                <p class="ajuda">Estado do DDD dos números denunciados.</p>
+                <ul class="grafico-barras dash-barras" id="g-estados"></ul>
+            </section>
+        </div>
+
+        <div class="dash-grade dash-grade-larga">
+            <section class="cartao" aria-labelledby="t-ranking">
+                <h2 id="t-ranking" class="h3">Top 10 números mais denunciados</h2>
+                <ol class="ranking-compacto" id="corpo"><li class="vazio">Carregando...</li></ol>
+            </section>
+            <section class="cartao" aria-labelledby="t-linha">
+                <h2 id="t-linha" class="h3">Tipo de linha usada</h2>
+                <p class="ajuda">Bancos não ligam de celular para clientes.</p>
+                <div class="barra-empilhada" id="g-linha" aria-hidden="true"></div>
+                <ul class="legenda" id="g-linha-legenda"></ul>
+            </section>
+        </div>
     </div>
 </main>
 
 <footer id="rodape"></footer>
+<div class="dica-grafico" id="dica" role="tooltip" hidden></div>
 
 <script src="js/app.js"></script>
 <script>
+    const CORES_LINHA = ['#008c99', '#b07408', '#6d55d8'];
+    let diasAtual = 30;
+
     if (exigirLogin()) {
-        document.getElementById('periodo').addEventListener('change', carregar);
+        document.querySelectorAll('.filtro-periodo button').forEach(b =>
+            b.addEventListener('click', () => {
+                document.querySelectorAll('.filtro-periodo button').forEach(x => x.removeAttribute('aria-pressed'));
+                b.setAttribute('aria-pressed', 'true');
+                diasAtual = Number(b.dataset.dias);
+                carregar();
+            }));
         carregar();
     }
 
-    async function carregar() {
-        const corpo = document.getElementById('corpo');
-        const select = document.getElementById('periodo');
-        const dias = select.value;
-        try {
-            const itens = await chamarApi('/numeros/ranking?dias=' + dias + '&limite=10', { protegida: true });
-            document.getElementById('k-periodo').textContent = select.options[select.selectedIndex].text;
-            if (itens.length === 0) {
-                corpo.innerHTML = '<li class="vazio">Nenhuma denúncia neste período.</li>';
-                ['k-total', 'k-lider', 'k-recente'].forEach(id => document.getElementById(id).textContent = '0');
-                return;
-            }
-            const maior = itens[0].totalDenuncias;
-            const recente = itens.reduce((a, b) => new Date(b.ultimaDenuncia) > new Date(a.ultimaDenuncia) ? b : a);
-            document.getElementById('k-total').textContent = itens.reduce((t, i) => t + i.totalDenuncias, 0).toLocaleString('pt-BR');
-            document.getElementById('k-lider').textContent = itens[0].numeroFormatado;
-            document.getElementById('k-lider-sub').textContent = `${maior} denúncias`;
-            document.getElementById('k-recente').textContent = tempoRelativo(recente.ultimaDenuncia);
-            document.getElementById('k-recente-sub').textContent = recente.numeroFormatado;
+    const numero = n => Number(n).toLocaleString('pt-BR');
+    const porcento = (parte, total) => total ? Math.round(100 * parte / total) : 0;
 
-            corpo.innerHTML = itens.map((item, i) => `
-                <li>
-                    <span class="posicao" aria-hidden="true">${i + 1}</span>
-                    <div class="ranking-corpo">
-                        <div class="barra-cab">
-                            <a href="index.html?numero=${escapar(item.numero)}">${escapar(item.numeroFormatado)}</a>
-                            <span class="valor">${item.totalDenuncias} <small>denúncias</small></span>
-                        </div>
-                        <div class="barra" aria-hidden="true"><div class="preenchido" style="width:${Math.round(100 * item.totalDenuncias / maior)}%"></div></div>
-                        <span class="ajuda">Última denúncia ${escapar(tempoRelativo(item.ultimaDenuncia))} · ${formatarDataHora(item.ultimaDenuncia)}</span>
-                    </div>
-                </li>`).join('');
+    async function carregar() {
+        const aviso = document.getElementById('aviso');
+        aviso.hidden = true;
+        try {
+            const d = await chamarApi('/estatisticas?dias=' + diasAtual, { protegida: true });
+            document.getElementById('k-total').textContent = numero(d.totalDenuncias);
+            document.getElementById('k-total-sub').textContent = `nos últimos ${d.dias} dias`;
+            document.getElementById('k-numeros').textContent = numero(d.numerosDenunciados);
+            document.getElementById('k-pessoas').textContent = numero(d.pessoasQueDenunciaram);
+            document.getElementById('k-ia').textContent = porcento(d.classificadasPelaIa, d.totalDenuncias) + '%';
+            document.getElementById('k-ia-sub').textContent = `${numero(d.classificadasPelaIa)} de ${numero(d.totalDenuncias)} relatos`;
+
+            desenharDias(d.porDia);
+            desenharBarras('g-topicos', d.porTopico, d.totalDenuncias, 'Nenhum relato no período.');
+            desenharBarras('g-estados', agruparOutros(d.porEstado, 8), d.totalDenuncias, 'Nenhuma denúncia no período.');
+            desenharRanking(d.maisDenunciados);
+            desenharLinha(d.porTipoLinha);
         } catch (erro) {
-            corpo.innerHTML = '';
-            mostrarErro(document.getElementById('aviso'), erro);
+            mostrarErro(aviso, erro);
         }
+    }
+
+    /** Gráfico de colunas: uma coluna por dia, com dica ao passar o mouse ou focar. */
+    function desenharDias(serie) {
+        const alvo = document.getElementById('g-dias');
+        const maior = Math.max(1, ...serie.map(p => p.quantidade));
+        const topo = Math.max(4, Math.ceil(maior / 4) * 4);
+        const pico = serie.reduce((a, b) => b.quantidade > a.quantidade ? b : a, serie[0]);
+        const data = iso => new Date(iso + 'T12:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+        document.getElementById('pico-dia').textContent = pico && pico.quantidade
+            ? `Pico: ${numero(pico.quantidade)} em ${data(pico.dia)}` : '';
+        const passo = Math.ceil(serie.length / 8);
+
+        alvo.innerHTML = `
+            <div class="eixo-y" aria-hidden="true">
+                ${[topo, topo * 3 / 4, topo / 2, topo / 4, 0].map(v => `<span>${numero(v)}</span>`).join('')}
+            </div>
+            <div class="area-colunas">
+                <div class="grade" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+                <ol class="colunas" style="--qtd:${serie.length}" aria-label="Denúncias por dia">
+                    ${serie.map((p, i) => `
+                        <li tabindex="0" data-dica="${data(p.dia)}: ${numero(p.quantidade)} ${p.quantidade === 1 ? 'denúncia' : 'denúncias'}"
+                            aria-label="${data(p.dia)}: ${p.quantidade} denúncias">
+                            <span class="coluna" style="height:${(100 * p.quantidade / topo).toFixed(1)}%"></span>
+                            <span class="rotulo-x" aria-hidden="true">${i % passo === 0 && serie.length - 1 - i >= passo / 2 || i === serie.length - 1 ? data(p.dia) : ''}</span>
+                        </li>`).join('')}
+                </ol>
+            </div>`;
+        ativarDicas(alvo);
+    }
+
+    /** Junta o que passar do limite em "Outros", para o gráfico não ficar comprido demais. */
+    function agruparOutros(lista, limite) {
+        if (lista.length <= limite) return lista;
+        const outros = lista.slice(limite - 1).reduce((t, i) => t + i.quantidade, 0);
+        return [...lista.slice(0, limite - 1), { codigo: 'OUTROS', descricao: 'Outros estados', quantidade: outros }];
+    }
+
+    function desenharBarras(id, itens, total, vazio) {
+        const alvo = document.getElementById(id);
+        if (!itens.length) { alvo.innerHTML = `<li class="ajuda">${vazio}</li>`; return; }
+        const maior = Math.max(...itens.map(i => i.quantidade));
+        alvo.innerHTML = itens.map(i => `
+            <li>
+                <div class="barra-cab"><span class="nome">${escapar(i.descricao)}</span>
+                    <span class="valor">${numero(i.quantidade)} <small>${porcento(i.quantidade, total)}%</small></span></div>
+                <div class="barra" aria-hidden="true"><div class="preenchido" style="width:${(100 * i.quantidade / maior).toFixed(1)}%"></div></div>
+            </li>`).join('');
+    }
+
+    function desenharRanking(itens) {
+        const corpo = document.getElementById('corpo');
+        if (!itens.length) { corpo.innerHTML = '<li class="vazio">Nenhuma denúncia neste período.</li>'; return; }
+        corpo.innerHTML = itens.map((item, i) => `
+            <li>
+                <span class="posicao" aria-hidden="true">${i + 1}</span>
+                <a href="index.html?numero=${escapar(item.numero)}">${escapar(item.numeroFormatado)}</a>
+                <span class="qtd">${numero(item.totalDenuncias)} <small>denúncias</small></span>
+                <span class="quando">${escapar(tempoRelativo(item.ultimaDenuncia))}</span>
+            </li>`).join('');
+    }
+
+    /** Barra única dividida (celular x fixo x 0800), com legenda e porcentagem escritas. */
+    function desenharLinha(itens) {
+        const total = itens.reduce((t, i) => t + i.quantidade, 0);
+        const barra = document.getElementById('g-linha');
+        const legenda = document.getElementById('g-linha-legenda');
+        if (!total) { barra.innerHTML = ''; legenda.innerHTML = '<li class="ajuda">Sem dados no período.</li>'; return; }
+        barra.innerHTML = itens.map((i, k) =>
+            `<span style="flex:${i.quantidade};background:${CORES_LINHA[k % CORES_LINHA.length]}"></span>`).join('');
+        legenda.innerHTML = itens.map((i, k) => `
+            <li><span class="amostra" style="background:${CORES_LINHA[k % CORES_LINHA.length]}" aria-hidden="true"></span>
+                <span class="nome">${escapar(i.descricao)}</span>
+                <strong>${porcento(i.quantidade, total)}%</strong> <small>(${numero(i.quantidade)})</small></li>`).join('');
+    }
+
+    /** Dica flutuante dos gráficos (mouse e teclado). */
+    function ativarDicas(raiz) {
+        const dica = document.getElementById('dica');
+        const mostrar = (el, x, y) => {
+            dica.textContent = el.dataset.dica;
+            dica.hidden = false;
+            const r = dica.getBoundingClientRect();
+            dica.style.left = Math.min(window.innerWidth - r.width - 8, Math.max(8, x - r.width / 2)) + 'px';
+            dica.style.top = (y - r.height - 12) + 'px';
+        };
+        raiz.querySelectorAll('[data-dica]').forEach(el => {
+            el.addEventListener('mousemove', e => mostrar(el, e.clientX, e.clientY));
+            el.addEventListener('mouseleave', () => dica.hidden = true);
+            el.addEventListener('focus', () => { const r = el.getBoundingClientRect(); mostrar(el, r.left + r.width / 2, r.top); });
+            el.addEventListener('blur', () => dica.hidden = true);
+        });
     }
 </script>
 </body>
