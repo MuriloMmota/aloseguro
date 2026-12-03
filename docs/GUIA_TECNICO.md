@@ -58,6 +58,7 @@ exception   → transforma erros em respostas JSON padronizadas
 | `CargaDadosFicticios` | Gera os 1000 números, ~3.200 denúncias e 126 usuários se o banco estiver vazio |
 | `JwtService` / `JwtAuthenticationFilter` | Gera e valida o token em cada requisição |
 | `RecuperacaoSenha` | "Esqueceu sua senha?": gera código de 6 dígitos, válido por 15 min, uso único, até 5 tentativas |
+| `EstatisticaService` | Painel das denúncias: totais, por dia, por tópico, por estado (DDD → UF) e top 10 |
 | `StatusDenuncia` | Status da denúncia pela comunidade: 1 pessoa = Recebida, 2 = Em análise, 3+ = Confirmada |
 | `LimiteTentativasLogin` | Depois de 5 senhas erradas, bloqueia o e-mail por 15 minutos (429) |
 | `GlobalExceptionHandler` | Erros viram JSON: 400 validação, 401, 403, 404, 409 conflito, 429 |
@@ -180,7 +181,7 @@ git push → GitHub Actions roda os testes (mvn verify)
 
 ## 9. Testes
 
-55 testes automatizados (60 casos, contando os parametrizados) + teste de carga (k6) + teste de usabilidade (SUS). Detalhes em `docs/testes/RELATORIO_TESTES.md`.
+56 testes automatizados (61 casos, contando os parametrizados) + teste de carga (k6) + teste de usabilidade (SUS). Detalhes em `docs/testes/RELATORIO_TESTES.md`.
 
 ---
 
