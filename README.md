@@ -117,6 +117,7 @@ Relatório completo: `docs/testes/RELATORIO_TESTES.md`.
 | GET | `/api/motor` | Público | Explica os fatores e faixas do motor de risco |
 | GET | `/api/status` | Público | Totais da base e situação da IA |
 | GET | `/api/numeros/ranking?dias=30&limite=10` | **Token** | Números mais denunciados |
+| GET | `/api/estatisticas?dias=30` | **Token** | Painel: totais, denúncias por dia, por tópico, por estado (DDD), tipo de linha e top 10 |
 | POST | `/api/denuncias` | **Token** | Registra uma denúncia (a IA identifica os tópicos) |
 | GET | `/api/denuncias/minhas` | **Token** | Histórico do usuário |
 | GET / PUT / DELETE | `/api/denuncias/{id}` | **Token** | Ver, corrigir ou excluir a própria denúncia (com o status: Recebida, Em análise ou Confirmada) |
